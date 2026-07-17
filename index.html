@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UTHM Pagoh : Room Locator Search</title>
+    <style>
+        /* Modern, Google-like Styling */
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            background: url('background.jpg') no-repeat center center fixed;
+            background-size: cover;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        /* Frosted glass overlay to ensure text/container is readable against background */
+        .overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(255, 255, 255, 0.4);
+            backdrop-filter: blur(8px);
+            z-index: -1;
+        }
+
+        .container {
+            background: #ffffff;
+            padding: 40px 50px;
+            border-radius: 16px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            width: 90%;
+            max-width: 600px;
+        }
+
+        .logo {
+            max-width: 250px;
+            max-height: 100px;
+            margin-bottom: 30px;
+            object-fit: contain;
+        }
+
+        .search-wrapper {
+            display: flex;
+            align-items: center;
+            border: 1px solid #dfe1e5;
+            border-radius: 24px;
+            padding: 10px 20px;
+            background: #fff;
+            transition: box-shadow 0.2s, border-color 0.2s;
+        }
+
+        .search-wrapper:hover, .search-wrapper:focus-within {
+            box-shadow: 0 1px 6px rgba(32, 33, 36, 0.28);
+            border-color: transparent;
+        }
+
+        .search-icon {
+            width: 20px;
+            height: 20px;
+            fill: #9aa0a6;
+            margin-right: 12px;
+        }
+
+        input {
+            flex: 1;
+            border: none;
+            outline: none;
+            font-size: 16px;
+            color: #202124;
+        }
+
+        .btn-container {
+            margin-top: 25px;
+        }
+
+        button {
+            background-color: #f8f9fa;
+            border: 1px solid #f8f9fa;
+            border-radius: 4px;
+            color: #3c4043;
+            cursor: pointer;
+            font-size: 14px;
+            padding: 10px 24px;
+            transition: box-shadow 0.2s, color 0.2s;
+        }
+
+        button:hover {
+            box-shadow: 0 1px 1px rgba(0, 0, 0, 0.1);
+            border: 1px solid #dadce0;
+            color: #202124;
+        }
+
+        /* Results Card */
+        .result-card {
+            margin-top: 30px;
+            text-align: left;
+            display: none;
+            border-top: 1px solid #ebebeb;
+            padding-top: 20px;
+        }
+
+        .result-item {
+            margin-bottom: 12px;
+            font-size: 16px;
+            line-height: 1.5;
+            color: #202124;
+        }
+
+        .result-label {
+            font-weight: bold;
+            color: #5f6368;
+            display: inline-block;
+            width: 120px;
+        }
+
+        .error-msg {
+            color: #d93025;
+            margin-top: 20px;
+            display: none;
+            font-size: 14px;
+        }
+
+        /* Google Styled Campus Map Button */
+        .map-button-container {
+            margin-top: 25px;
+            text-align: center;
+            border-top: 1px solid #ebebeb;
+            padding-top: 20px;
+        }
+
+        .map-link {
+            display: inline-flex;
+            align-items: center;
+            background-color: #1a73e8; /* Google Blue */
+            color: #ffffff;
+            padding: 10px 20px;
+            border-radius: 24px;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            transition: background-color 0.2s, box-shadow 0.2s;
+        }
+
+        .map-link:hover {
+            background-color: #1557b0;
+            box-shadow: 0 1px 3px rgba(60,64,67,0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="overlay"></div>
+
+    <div class="container">
+        <img src="logo.png" alt="University Logo" class="logo" onerror="this.style.display='none'">
+        
+        <div class="search-wrapper">
+            <svg class="search-icon" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+                <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"></path>
+            </svg>
+            <input type="text" id="searchInput" placeholder="e.g., PG - MTL2 - GS" autocomplete="off" onkeypress="handleEnter(event)">
+        </div>
+
+        <div class="btn-container">
+            <button onclick="searchRoom()">Search Room</button>
+        </div>
+
+        <div class="error-msg" id="errorMsg">Room not found. Please try checking your code.</div>
+
+        <div class="result-card" id="resultCard">
+            <div class="result-item">
+                <span class="result-label">Room Code:</span>
+                <span id="resCode"></span>
+            </div>
+            <div class="result-item">
+                <span class="result-label">Room Name:</span>
+                <span id="resName"></span>
+            </div>
+            <div class="result-item">
+                <span class="result-label">Block:</span>
+                <span id="resBlock"></span>
+            </div>
+            <div class="result-item">
+                <span class="result-label">Level:</span>
+                <span id="resLevel"></span>
+            </div>
+
+            <!-- Campus Map Link Section -->
+            <div class="map-button-container">
+                <a href="https://ceds.uthm.edu.my/images/muat_turun/Kampus_Pagoh_-_Pelan_Blok.pdf" target="_blank" class="map-link">
+                    🗺️ View Campus Block Plan (PDF)
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const rawData = `
+1 2.A1.1.047 PAGOH - BK1 BILIK KULIAH 1
+2 2.A1.1.048 PAGOH - BK2 BILIK KULIAH 2
+3 2.A1.1.050 PAGOH - BK3 BILIK KULIAH 3
+4 2.A1.1.051 PAGOH - BK4 BILIK KULIAH 4
+5 2.A1.1.033 PAGOH - BK5 BILIK KULIAH 5
+6 2.A1.1.034 PAGOH - BK6 BILIK KULIAH 6
+7 2.A1.1.035 PAGOH - BK7 BILIK KULIAH 7
+8 2.A1.1.036 PAGOH - BK8 BILIK KULIAH 8
+9 2.A1.1.022 PAGOH - DK1 DEWAN KULIAH 1
+10 2.A1.1.078 PAGOH - DK2 DEWAN KULIAH 2
+11 2.A1.1.043 PAGOH - DK3 DEWAN KULIAH 3
+12 2.A1.1.044 PAGOH - DK4 DEWAN KULIAH 4
+13 2.A1.1.045 PAGOH - DK5 DEWAN KULIAH 5
+14 2.A1.1.056 PAGOH - PBL4 BILIK PBL 4
+15 2.A1.1.055 PAGOH - PBL3 BILIK PBL 3
+16 2.A1.1.053 PAGOH - PBL2 BILIK PBL 2
+17 2.A1.1.052 PAGOH - PBL1 BILIK PBL 1
+18 2.A1.1.076 PAGOH - PBL5 BILIK PBL 5
+19 2.A1.1.006 PAGOH - BS1 BILIK SEMINAR 1
+20 2.A1.1.095 PAGOH - BS2 BILIK SEMINAR 2
+21 2.A1.1.024 PAGOH - MBI 1 MAKMAL UMUM BAHASA INGGERIS 1 (7-A1)
+22 2.A1.1.025 PAGOH - MBI 2 MAKMAL UMUM BAHASA INGGERIS 2 (7-A2)
+23 2.A1.1.026 PAGOH - MBA MAKMAL BAHASA ANTARABANGSA
+24 2.A1.1.074 PAGOH - MGK MAKMAL GUNASAMA KOMPUTER ( MTKMM )
+25 2.B.1.001 PAGOH - MEK MAKMAL ELEKTRONIK KUASA (3-D4)
+26 2.B.1.005 PAGOH - MTMDP MAKMAL TEKNOLOGI MESIN DAN PEMACU (3-D3)
+27 2.B.1.010 PAGOH - MTPI MAKMAL TEKNOLOGI PEPASANGAN INDUSTRI (3-D6)
+28 2.B.1.018 PAGOH - MKE 1 MAKMAL TEKNOLOGI KUASA ELEKTRIK (3-D2)
+29 2.B.1.019 PAGOH - MKE 2 MAKMAL TEKNOLOGI KUASA ELEKTRIK (3-D2)
+30 2.B.1.024 PAGOH - MTBD MAKMAL TENAGA BOLEH DIPERBAHARUI (3-D5)
+31 2.B.1.033 PAGOH - MTPLT MAKMAL TEKNOLOGI PAPAN LITAR TERCETAK (3-A5)
+32 2.B.1.047 PAGOH - MPP MAKMAL PERALATAN DAN PENGUJIAN (3-D1)
+33 2.B.2.001 PAGOH - MTPI MAKMAL TEKNOLOGI PERANTI INDUSTRI (3-B3)
+34 2.B.2.005 PAGOH - MTPP MAKMAL TEKNOLOGI PEMASANGAN DAN PEMBUATAN (3-B2)
+35 2.B.2.010 PAGOH - MTAI MAKMAL TEKNOLOGI AUTOMASI INDUSTRI (3-B4)
+36 2.B.2.014 PAGOH - MM MAKMAL MIKROPENGAWAL (3-E4)
+37 2.B.2.016 PAGOH - MTM MAKMAL TEKNOLOGI MIKROKOMPUTER (3-C4)
+38 2.B.2.020 PAGOH - MTKI MAKMAL TEKNOLOGI KAWALAN INDUSTRI (3-B1)
+39 2.B.2.024 PAGOH - MPE MAKMAL PEPASANGAN ELEKTRIK (3-E1)
+40 2.B.2.040 PAGOH - MTPP1 MAKMAL TEKNOLOGI PENGUKURAN & PERALATAN 1 (3-A1)
+41 2.B.3.001 PAGOH - MP MAKMAL PROJEK (3-E2)
+42 2.B.3.007 PAGOH - MTRK MAKMAL TEKNOLOGI RANGKAIAN KOMPUTER (3-C3)
+43 2.B.3.013 PAGOH - MRBK MAKMAL REKABENTUK BERBANTU KOMPUTER (3-E3)
+44 2.B.3.017 PAGOH - MTSK MAKMAL TEKNOLOGI SISTEM KOMUNIKASI (3-C5)
+45 2.B.3.021 PAGOH - MAEE2 MAKMAL ASAS ELEKTRIK DAN ELEKTRONIK 2 (3-A7)
+46 2.B.3.027 PAGOH - MAEE1 MAKMAL ASAS ELEKTRIK DAN ELEKTRONIK 1 (3-A6)
+47 2.B.3.039 PAGOH - MTPP2 MAKMAL TEKNOLOGI PENGUKURAN DAN PERALATAN 2 (3-A2)
+48 2.B.4.001 PAGOH - MTED2 MAKMAL TEKNOLOGI ELEKTRONIK & DIGIT 2 (3-A4)
+49 2.B.4.005 PAGOH - MTJLTW (PAGOH - MJTW) MAKMAL TEKNOLOGI JALUR LEBAR TANPA WAYAR (3-C2)
+50 2.B.4.010 PAGOH - MTMP MAKMAL TEKNOLOGI MULTIMEDIA DAN PENYIARAN (3-C1)
+51 2.B.4.025 PAGOH - MTED1 MAKMAL TEKNOLOGI ELEKTRONIK DAN DIGIT 1 (3-A3)
+52 2.C.1.001 PAGOH - MM MAKMAL TEKNOLOGI PENGUKURAN (METROLOGI) (2-B8)
+53 2.C.1.006 PAGOH - BTA BENGKEL TEKNOLOGI AUTOMOTIF (2-A8)
+54 2.C.1.013 PAGOH - BDK BENGKEL DINAMIK KENDERAAN (2-A9)
+55 2.C.1.019 PAGOH - MPL MAKMAL PROJEK LOJI (2-A4)
+56 2.C.1.023 PAGOH - BKpl BENGKEL TEKNOLOGI KIMPALAN (2-B2)
+57 2.C.1.030 PAGOH - BPA BENGKEL TEKNOLOGI PEMESINAN ASAS (2-B1)
+58 2.C.1.034 PAGOH - MMM MAKMAL MEKANIK MESIN (2-E2)
+59 2.C.1.045 PAGOH - MTML MAKMAL TEKNOLOGI MEKANIKAL LOJI (2-A5)
+60 2.C.2.001 PAGOH - MSB MAKMAL SAINS BAHAN (2-B4)
+61 2.C.2.015 PAGOH - SL2 MAKMAL LUKISAN KEJURUTERAAN MEKANIKAL 2 (2-2A) 
+62 2.C.2.019 PAGOH - MSD MAKMAL STATIK DAN DINAMIK (2-E7)
+63 2.C.3.001 PAGOH - MTA MAKMAL TEKNOLOGI APAREL (2-C6)
+64 2.C.3.012 PAGOH - MTher MAKMAL TERMODINAMIK (2-A1)
+65 2.C.3.016 PAGOH - MMP MAKMAL MEKANIK PEPEJAL (2-E4)
+66 2.C.4.001 PAGOH - CADCAM MAKMAL TEKNOLOGI CAD/CAM (2-B9)
+67 2.C.4.002 PAGOH - SL1 MAKMAL LUKISAN KEJURUTERAAN MEKANIKAL 1 (2-F1)
+68 2.C.4.013 PAGOH - MTIE MAKMAL TEKNOLOGI INDUSTRI DAN ERGONOMIK (2-B10)
+69 2.C.4.017 PAGOH - MRL MAKMAL REKABENTUK LOJI (2-A11)
+70 2.D.1.001 PAGOH - MTT MAKMAL TEKNOLOGI TENUNAN (2-C3)
+71 2.D.1.007 PAGOH - MTK MAKMAL TEKNOLOGI KAIT (2-C4)
+72 2.D.1.019 PAGOH - MTBP MAKMAL TEKNOLOGI BAHAN PEMBUNGKUSAN (2-D4)
+73 2.D.1.025 PAGOH - MTMPbks MAKMAL TEKNOLOGI MESIN PEMBUNGKUSAN (2-D6)
+74 2.D.1.029 PAGOH - MSP MAKMAL SISTEM PENGUJIAN (2-D3)
+75 2.D.1.031 PAGOH - BTLP BENGKEL TEKNOLOGI LOJI PANDU (2-A12)
+76 2.D.1.035 PAGOH - MPTP MAKMAL PROJEK TEKNOLOGI PEMBUNGKUSAN (2-D2)
+77 2.D.1.047 PAGOH - MTCK BENGKEL TEKNOLOGI CELUPAN DAN KEMASAN (2-C8)
+78 2.D.1.052 PAGOH - BKTL BENGKEL KEJURUTERAAN TEKNOLOGI LOJI (2-A6)
+79 2.D.2.001 PAGOH - MTKP MAKMAL TEKNOLOGI KOMPONEN PEMBUNGKUSAN (2-D1)
+80 2.D.2.005 PAGOH - MTRSP MAKMAL TEKNOLOGI REKABENTUK DAN SIMULASI PEMBUNGKUSAN (2-D5)
+81 2.D.2.017 PAGOH - MMD MAKMAL MEKANIK BENDALIR (2-A3)
+82 2.D.3.001 PAGOH - MIK MAKMAL INSTRUMENTASI DAN KAWALAN (2-E3)
+83 2.D.3.005 PAGOH - MTP MAKMAL TEKNOLOGI PELINCIR (2-A10)
+84 2.D.3.017 PAGOH - MIL MAKMAL INSTRUMENTASI LOJI (2-A7)
+85 2.D.4.005 PAGOH - BTAIR MAKMAL TEKNOLOGI AUTOMASI INDUSTRI DAN ROBOTIK (2-B5)
+86 2.E.1.002 PAGOH - BTTL BENGKEL TEKNOLOGI TUANGAN LOGAM (2-6B)
+87 2.E.1.004 PAGOH - BKPM BENGKEL TEKNOLOGI PEMBUATAN MODEN (2-B11)
+88 2.E.1.011 PAGOH - MTGDK MAKMAL GETARAN DAN KEBISINGAN (2-E5)
+89 2.E.1.014 PAGOH - MF MAKMAL TEKNOLOGI FABRIKASI (2-B3)
+90 2.E.1.020 PAGOH - MTPBK MAKMAL TEKNOLOGI PEMESINAN BERBANTU KOMPUTER (2-B7)
+91 2.E.1.023 PAGOH - MPKT MAKMAL PENGUJIAN KESELESAAN TERMA (2-C2)
+92 2.E.1.030 PAGOH - MPTks MAKMAL PENGUJIAN TEKSTIL (2-C1)
+93 2.E.1.033 PAGOH - MTP MAKMAL TEKNOLOGI PINTALAN (2-C7)
+94 2.E.1.039 PAGOH - MTBT MAKMAL TEKNOLOGI BUKAN TENUN (2-C5)
+95 2.F.1.001 PAGOH - BTC BENGKEL TEKNOLOGI KONKRIT (1-C3)
+96 2.F.1.008 PAGOH - BTFB BENGKEL TEKNOLOGI FABRIKASI BESI (1-B1)
+97 2.F.1.020 PAGOH - MTAAS MAKMAL TEKNOLOGI KEJURUTERAAN AIR DAN AIR SISA (1-A3)
+98 2.F.1.029 PAGOH - BTK BENGKEL TEKNOLOGI KEJURUTERAAN KOMPOSIT (1-B3)
+99 2.F.1.036 PAGOH - BTKSB BENGKEL TEKNOLOGI KEJURUTERAAN STRUKTUR BERAT (1-C2)
+100 2.F.1.042 PAGOH - MTKSA MAKMAL TEKNOLOGI KEJURUTERAAN SUM AIR (1-A2)
+101 2.F.1.047 PAGOH - MTKMB MAKMAL TEKNOLOGI KEJURUTERAAN MEKANIK BENDALIR (1-A1)
+102 2.G.1.002 PAGOH - BTPp BENGKEL TEKNOLOGI KEJURUTERAAN PERPAIPAN (1-D2)
+103 2.G.1.009 PAGOH - BTP BENGKEL TEKNOLOGI PERABOT (1-D2)
+104 2.G.1.018 PAGOH - MTPB MAKMAL TEKNOLOGI KEJURUTERAAN PERKHIDMATAN BANGUNAN (1-D1)
+105 2.G.1.036 PAGOH - MTKGm MAKMAL TEKNOLOGI KEJURUTERAAN GEOMATIK (1-C7)
+106 2.G.1.042 PAGOH - MTKJR MAKMAL TEKNOLOGI KEJURUTERAAN JALAN RAYA (1-C9)
+107 2.G.1.051 PAGOH - BTM BENGKEL TEKNOLOGI MASONRI (1-C4)
+108 2.G.1.060 PAGOH - BTPk BENGKEL TEKNOLOGI KEJURUTERAAN PERKAYUAN (1-C10)
+109 2.G.1.070 PAGOH - MTKAS MAKMAL TEKNOLOGI KEJURUTERAAN ALAM SEKITAR (1-A4)
+110 2.G.2.003 PAGOH - MTKSR MAKMAL TEKNOLOGI KEJURUTERAAN STRUKTUR RINGAN (1-C1)
+111 2.G.2.016 PAGOH - MTKAP MAKMAL TEKNOLOGI KEJURUTERAAN AIR POLLUTION (1-C6)
+112 2.G.2.021 PAGOH - MTKTP MAKMAL TEKNOLOGI KEJURUTERAAN TRAFIK (1-C8)
+113 2.G.3.001 PAGOH - MTL2 MAKMAL LUKISAN TEKNOLOGI KEJURUTERAAN AWAM 2 (1-C11A)
+114 2.G.3.004 PAGOH - MTCAD1 MAKMAL LUKISAN CAD KEJURUTERAAN AWAM 2 (1-C12B)
+115 2.G.3.005 PAGOH - MTCAD2 MAKMAL LUKISAN CAD KEJURUTERAAN AWAM 1 (1-C12A)
+116 2.H.1.001 PAGOH - MBHi 1 MAKMAL BIOPEMPROSESAN HILIRAN 1 (MBHi 1) (4-A7)
+117 2.H.1.010 PAGOH - MMBe MAKMAL MEKANIK BENDALIR (MMBe) (4-A6)
+118 2.H.1.016 PAGOH - MTBa MAKMAL TEKNOLOGI BAHAN (MTBa) (4-A8)
+119 2.H.1.022 PAGOH - MBHu MAKMAL BIOPEMPROSESAN HULUAN (MBHu) (4-A5)
+120 2.H.1.037 PAGOH - MTKGt MAKMAL TEKNOLOGI KEJURUTERAAN GEOTEKNIK (1-C5)
+121 2.H.1.042 PAGOH - MTKPe MAKMAL TEKNOLOGI KEJURUTERAAN PEMISAHAN (MTKPe) (4-A2)
+122 2.H.1.045 PAGOH - MPCI MAKMAL PROSES CONTROL DAN INTRUMENTASI (MPCI) (4-A11)
+123 2.H.1.049 PAGOH - MKTBK MAKMAL KEJURUTERAAN TINDAK BALAS KIMIA (MKTBK) (4-A4)
+124 2.H.1.054 PAGOH - MPHJ MAKMAL PEMINDAHAN HABA DAN JISIM (MPHJ) (4-A1)
+125 2.H.2.001 PAGOH - MT MAKMAL TERMODINAMIK (MT) (4-A3)
+126 2.H.2.016 PAGOH - MKTKK MAKMAL KOMPUTER TEKNOLOGI KEJURUTERAAN KIMIA (MKTKK) (4-A12)
+127 2.H.2.019 PAGOH - MAKTKA MAKMAL APLIKASI KOMPUTER KEJURUTERAAN AWAM (1-C13)
+128 2.H.3.001 PAGOH - MPD1 MAKMAL PROJEK DIPLOMA 1 (6-A5)
+129 2.H.3.003 PAGOH - MPD2 MAKMAL PROJEK DIPLOMA 2 (6-A6)
+130 2.H.3.004 PAGOH - MGA MAKMAL GRAFIK & ANIMASI
+131 2.H.3.013 PAGOH - SAVA MAKMAL KOMPUTER SAVA (6-A1)
+132 2.H.3.016 PAGOH - MTL1 MAKMAL LUKISAN TEKNOLOGI KEJURUTERAAN AWAM 1 (1-11A)
+133 2.J.1.001 PAGOH - W-MF KESIHATAN MAKMAL FIZIK KESIHATAN (5-A10)
+134 2.J.1.007 PAGOH - W-MF SINARAN MAKMAL FIZIK SINARAN (5-A8)
+135 2.J.1.010 PAGOH - W-MAM FOOD ANALYSIS LAB (5-C4)
+136 2.J.1.016 PAGOH - W-MIM FOOD INSTRUMENTATION CENTRE LAB(5-C3)
+137 2.J.1.020 PAGOH - W-MMM FOOD MICROBIOLOGI (5-2C)
+138 2.J.1.027 PAGOH - W-MBM FOOD BIOCHEMISTRY (5-C1)
+139 2.J.1.033 PAGOH - W-MP NUTRITION LAB (5-C6)
+140 2.J.1.036 PAGOH - W-RU&MSM FOOD SENSORY LAB (5-C5)
+141 2.J.1.050 PAGOH - MA MAKMAL ANALITIKAL (MA) (4-A9)
+142 2.J.1.055 PAGOH - W-MPPM MEAT AQUATIC AND DAIRY TECHNOLOGY LAB (5-C10)
+143 2.J.1.061 PAGOH - W-MTBS&K BAKERY, SNACK AND CONFECTIONARY TECHNOLOGY LAB (5-C9)
+144 2.J.1.067 PAGOH - W-MPM FRUIT CEREAL, LEGUMES TECHNOLOGY LAB (5-C8)
+145 2.J.1.074 PAGOH - W-MKM FOOD ENGINEERING LAB (5-C7)
+146 2.J.2.001 PAGOH - W-MF BAHAN MAKMAL FIZIK BAHAN (5-A5)
+147 2.J.2.005 MAKMAL SAINS TEKNOLOGI DAN KEJURUTERAAN (5-D4)
+148 2.J.2.008 PAGOH - W-MF LASER MAKMAL FIZIK LASER (5-A7)
+149 2.J.2.010 PAGOH - W-MF OPTIK MAKMAL FIZIK OPTIK (5-A6)
+150 2.J.2.012 PAGOH - W-MF GETARAN MAKMAL FIZIK ELEKTRIK DAN MAGNET (GETARAN DAN GELOMBANG) (5-A2)
+151 2.J.2.016 PAGOH - W-MF STATIK MAKMAL FIZIK STATIK & MEKANIK (5-A1)
+152 2.J.2.018 MAKMAL BIOLOGI STRUKTUR DAN FUNGSI 1 (5-D1)
+153 2.J.2.022 MAKMAL BIOLOGI STRUKTUR DAN FUNGSI 2 (5-D2)
+154 2.J.2.035 PAGOH - MBHi 2 MAKMAL BIOPEMPROSESAN HILIRAN 2 (MBHi 2) (4-A10)
+155 2.J.2.042 MAKMAL BIOLOGI STRUKTUR DAN FUNGSI 3 (5-D3)
+156 2.J.2.046 PAGOH - W-MF NANO MAKMAL FIZIK TEKNOLOGI NANO (5-A9)
+157 2.J.2.052 PAGOH - W-MF ELEKTRONIK MAKMAL FIZIK ELEKTRONIK (5-A4)
+158 2.J.2.055 PAGOH - W-MF INSTRUMENTATSI MAKMAL FIZIK INSTRUMENTASI
+159 2.J.3.001 PAGOH - W-LAB MATH 1 MAKMAL MATEMATIK 1
+160 2.J.3.002 PAGOH - W-GSM MATH 2 MAKMAL GUNASAMA MATEMATIK 2(7-B1.2)
+161 2.J.3.005 PAGOH - W-GSM MATH 1 MAKMAL GUNASAMA MATEMATIK 1(7-B1.1)
+162 2.J.3.007 PAGOH - W-LAB STATS 2 MAKMAL STATISTIK 2
+163 2.J.3.008 PAGOH - W-LAB STATS 1 MAKMAL STATISTIK 1
+164 2.J.3.010 MAKMAL GUNASAMA STATISTIK (7-B2.1)
+165 2.J.3.011 PAGOH - MSG 1 PPD MAKMAL SAINS GUNAAN 2 (5-D6)
+166 2.J.3.017 PAGOH - MSG 2 PPD MAKMAL SAINS GUNAAN 1 (5-D5)
+167 2.J.3.022 MAKMAL GUNASAMA KIMIA 1
+168 2.J.3.025 MAKMAL GUNASAMA KIMIA 2
+169 2.J.3.037 PAGOH - W-LAB MATH 2 MAKMAL MATEMATIK 2
+170 2.J.3.038 PAGOH - MPI MAKMAL PENGATURCARAAN INTERNET (6-A3)
+171 2.J.3.039 PAGOH - MBK MAKMAL BAIKPULIH KOMPUTER (6-A4)
+172 2.J.3.041 MAKMAL GUNASAMA KIMIA 3
+173 2.J.3.044 MAKMAL GUNASAMA KIMIA 4
+174 2.J.3.047 MAKMAL GUNASAMA BIOLOGI (7-B4.1)
+175 2.J.3.049 PAGOH - W-MGF2 MAKMAL GUNASAMA FIZIK 2 (7-B5.2)
+176 2.J.3.050 PAGOH - W-MGF1 MAKMAL GUNASAMA FIZIK 1 (7-B5.1)
+177 B108 KK A5 PUSAT PEMBELAJARAN BLOK A5(KOLEJ KEDIAMAN PELAJAR 1)
+178 B108 KK A12 PUSAT PEMBELAJARAN BLOK A12(KOLEJ KEDIAMAN PELAJAR 2)
+179 B108 KK A11 PUSAT PEMBELAJARAN BLOK A11(KOLEJ KEDIAMAN PELAJAR 3)
+180 SF001 PAGOH - SF - DA 1 DEWAN AUDITORIUM 1 SF (SHARED FACILITY EDU HUB)
+181 SF001 PAGOH - SF - DA 2 DEWAN AUDITORIUM 2 SF (SHARED FACILITY EDU HUB)
+182 SF001 PAGOH - SF - DA 3 DEWAN AUDITORIUM 3 SF (SHARED FACILITY EDU HUB)
+183 SF001 PAGOH - SF - DA 4 DEWAN AUDITORIUM 4 SF (SHARED FACILITY EDU HUB)
+184 SF001 PAGOH - SF - DA 5 DEWAN AUDITORIUM 5 SF (SHARED FACILITY EDU HUB)
+185 SF001 PAGOH - SF - DA 6 DEWAN AUDITORIUM 6 SF (SHARED FACILITY EDU HUB)
+`;
+
+        const lines = rawData.split('\n').filter(line => line.trim() !== '');
+
+        function searchRoom() {
+            const inputField = document.getElementById('searchInput');
+            const resultCard = document.getElementById('resultCard');
+            const errorMsg = document.getElementById('errorMsg');
+            
+            let searchStr = inputField.value.toUpperCase().trim();
+            
+            // 1. Clean up prefix (Convert PG to PAGOH)
+            searchStr = searchStr.replace(/^PG\s*-?\s*/g, 'PAGOH - ');
+            // 2. Clean up suffix (Remove -GS or - GS from end)
+            searchStr = searchStr.replace(/\s*-\s*GS$/g, '');
+            searchStr = searchStr.trim();
+
+            if (searchStr === "") return;
+
+            let foundLine = lines.find(line => line.includes(searchStr));
+
+            if (foundLine) {
+                errorMsg.style.display = 'none';
+                resultCard.style.display = 'block';
+                
+                let block = "Unknown";
+                let level = "Unknown";
+                let roomName = foundLine;
+
+                // Extract standard ID details (e.g., 2.G.3.001)
+                let idMatch = foundLine.match(/2\.([A-Z0-9]+)\.(\d+)\.\d+/);
+                if (idMatch) {
+                    block = idMatch[1];
+                    level = idMatch[2];
+                } else if (foundLine.includes("BLOK")) {
+                    // Fallback block detector for KK and Shared Facilities
+                    let blockMatch = foundLine.match(/BLOK\s+([A-Z0-9]+)/);
+                    if (blockMatch) block = blockMatch[1];
+                    level = "N/A";
+                }
+
+                // Isolate the room name descriptive parts
+                let nameParts = foundLine.split(searchStr);
+                if (nameParts.length > 1) {
+                    roomName = nameParts[1].trim();
+                }
+
+                // Re-attach visual indicators for final user representation
+                let outputCode = inputField.value.toUpperCase();
+
+                document.getElementById('resCode').innerText = outputCode;
+                document.getElementById('resName').innerText = roomName;
+                document.getElementById('resBlock').innerText = block;
+                document.getElementById('resLevel').innerText = level;
+            } else {
+                errorMsg.style.display = 'block';
+                resultCard.style.display = 'none';
+            }
+        }
+
+        function handleEnter(event) {
+            if (event.key === 'Enter') {
+                searchRoom();
+            }
+        }
+    </script>
+</body>
+</html>
